@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "muse-comms-20261230-2325.zip"
+      - "muse-comms-20261230-2353.zip"
       - ".github/workflows/windows-tests.yml"
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
       - name: Extract source zip
         shell: bash
         run: |
-          python -m zipfile -e muse-comms-20261230-2325.zip extracted
+          python -m zipfile -e muse-comms-20261230-2353.zip extracted
           find extracted -maxdepth 3 -type f | sort | head -n 200
           echo "--- requirements files ---"
           find extracted -maxdepth 4 -iname "requirements*.txt" -print -exec cat {} \;
@@ -39,6 +39,18 @@ jobs:
           else
             echo "No requirements file found; installing pytest only"
           fi
+      - name: Build preflight
+        shell: bash
+        run: |
+          ROOT=extracted
+          ENTRIES=$(find extracted -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$ENTRIES" -eq 1 ]; then
+            ONLY=$(find extracted -mindepth 1 -maxdepth 1)
+            if [ -d "$ONLY" ]; then ROOT="$ONLY"; fi
+          fi
+          echo "Preflight root: $ROOT"
+          cd "$ROOT"
+          python tools/build_preflight.py
       - name: Run pytest
         shell: bash
         run: |
