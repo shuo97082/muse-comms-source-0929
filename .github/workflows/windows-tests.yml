@@ -1,0 +1,53 @@
+name: Windows Tests
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "muse-comms-20261230-2041.zip"
+      - ".github/workflows/windows-tests.yml"
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Extract source zip
+        shell: bash
+        run: |
+          python -m zipfile -e muse-comms-20261230-2041.zip extracted
+          find extracted -maxdepth 3 -type f | sort | head -n 200
+          echo "--- requirements files ---"
+          find extracted -maxdepth 4 -iname "requirements*.txt" -print -exec cat {} \;
+      - name: Install dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip pytest
+          REQ=$(find extracted -maxdepth 4 -iname "requirements*.txt" | sort | head -n 1)
+          if [ -n "$REQ" ]; then
+            echo "Installing $REQ"
+            python -m pip install -r "$REQ"
+          else
+            echo "No requirements file found; installing pytest only"
+          fi
+      - name: Run pytest
+        shell: bash
+        run: |
+          ROOT=extracted
+          ENTRIES=$(find extracted -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$ENTRIES" -eq 1 ]; then
+            ONLY=$(find extracted -mindepth 1 -maxdepth 1)
+            if [ -d "$ONLY" ]; then ROOT="$ONLY"; fi
+          fi
+          echo "Test root: $ROOT"
+          cd "$ROOT"
+          python -m pytest -v -ra --tb=short
