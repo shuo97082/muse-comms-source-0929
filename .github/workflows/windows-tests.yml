@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "muse-comms-20261231-1431.zip"
+      - "muse-comms-20261231-1513.zip"
       - ".github/workflows/windows-tests.yml"
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
       - name: Extract source zip
         shell: bash
         run: |
-          python -m zipfile -e muse-comms-20261231-1431.zip extracted
+          python -m zipfile -e muse-comms-20261231-1513.zip extracted
           find extracted -maxdepth 3 -type f | sort | head -n 200
           echo "--- requirements files ---"
           find extracted -maxdepth 4 -iname "requirements*.txt" -print -exec cat {} \;
